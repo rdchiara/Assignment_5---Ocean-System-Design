@@ -1,3 +1,3 @@
 metodo,total_avaliacoes,pontos_factiveis,pontos_pareto,tempo_execucao_s,Ws_min_t,GM_max_m
-Set-Based Design (Vectorized 4D Grid),1679616,53476,27,0.1817,181.082,0.9517
-Epsilon-constraint (SLSQP + warm start),81,81,81,0.8574,180.049,0.9638
+Set-Based Design (Vectorized 4D Grid),1679616,53476,27,0.1595,181.082,0.9517
+Epsilon-constraint (SLSQP + warm start),81,81,81,0.9395,180.049,0.9638
