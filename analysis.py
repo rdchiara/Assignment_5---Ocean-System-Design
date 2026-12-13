@@ -46,6 +46,25 @@ COLORS = {
 
 REGIME_COLORS = ["#0072B2", "#009E73", "#D55E00", "#CC79A7", "#E69F00"]
 
+# Descrições em inglês das 9 restrições para uso nos gráficos e relatório Markdown
+CONSTRAINT_DESCRIPTIONS_EN: Dict[str, str] = {
+    "g1": "Maximum draft (T_max - T >= 0)",
+    "g2": "Maximum beam (B_max - B >= 0)",
+    "g3": "Maximum length (L_max - L >= 0)",
+    "g4": "Minimum freeboard ((D - T) - f_min >= 0)",
+    "g5": "Minimum initial stability (GM - GM_min >= 0)",
+    "g6": "Non-negative ballast (W_b >= 0)",
+    "g7": "Ballast tank capacity (phi_b*L*B*D - W_b/rho >= 0)",
+    "g8": "Maximum length-to-depth ratio ((L/D)_max - L/D >= 0)",
+    "g9": "Minimum length-to-beam ratio (L/B - (L/B)_min >= 0)",
+}
+
+STATUS_EN: Dict[str, str] = {
+    "Com folga": "Slack",
+    "No limite (ativa)": "Active (binding)",
+    "Violada": "Violated",
+}
+
 
 def configure_matplotlib_style() -> str:
     """
@@ -97,7 +116,7 @@ def save_figure(fig: plt.Figure, out_dir: Path, stem: str) -> Tuple[Path, Path]:
 def format_active_set(active: Tuple[str, ...]) -> str:
     """Formata um conjunto de restrições ativas para exibição legível."""
     if not active:
-        return "Nenhuma"
+        return "None"
     return "{" + ", ".join(active) + "}"
 
 
@@ -313,10 +332,10 @@ def identify_knee_point(
     # (inclusive onde a soma ponderada concentrou 8 pesos distintos!).
     if exact_bmax_vertex is not None:
         recommended = exact_bmax_vertex
-        source = "Transição crítica exata B = B_max (vértice {g2, g7, g8, g9})"
+        source = "Exact critical transition B = B_max (vertex {g2, g7, g8, g9})"
     else:
         recommended = pareto_points[idx_geom_knee]
-        source = "Joelho geométrico na fronteira epsilon-constraint"
+        source = "Geometric knee on the epsilon-constraint front"
 
     # Calcula inclinações imediatamente antes e depois da transição crítica
     regimes = regime_analysis["regimes_summary"]
@@ -372,7 +391,7 @@ def plot_pareto_comparison(
         "-",
         color=COLORS["blue"],
         linewidth=2.2,
-        label=f"$\\varepsilon$-constraint ({len(eps_pts)} pontos)",
+        label=f"$\\varepsilon$-constraint ({len(eps_pts)} points)",
         zorder=2,
     )
     ax.scatter(
@@ -393,7 +412,7 @@ def plot_pareto_comparison(
         facecolors="none",
         edgecolors=COLORS["orange"],
         linewidths=1.6,
-        label=f"Soma ponderada ({len(ws_pts)} pesos uniformes $w \\in [0, 1]$)",
+        label=f"Weighted sum ({len(ws_pts)} uniform weights $w \\in [0, 1]$)",
         zorder=5,
     )
 
@@ -407,7 +426,7 @@ def plot_pareto_comparison(
         s=75,
         marker="s",
         zorder=6,
-        label="Ótimos mono-objetivo ($W_{s,\\min}$ e $GM_{\\max}$)",
+        label="Single-objective optima ($W_{s,\\min}$ and $GM_{\\max}$)",
     )
 
     # Anotação do agrupamento de pesos no joelho
@@ -417,15 +436,15 @@ def plot_pareto_comparison(
     n_at_right = int(np.sum(np.abs(gm_w - p_max["GM"]) < 1e-3))
 
     ax.annotate(
-        f"Agrupamento no joelho\n({n_at_knee}/21 pesos em $GM={rec['GM']:.3f}$ m)",
+        f"Clustering at the knee\n({n_at_knee}/21 weights at $GM={rec['GM']:.3f}$ m)",
         xy=(rec["GM"], rec["W_s"]),
-        xytext=(0.56, 199.5),
+        xytext=(0.55, 199.5),
         fontsize=8.5,
         arrowprops=dict(arrowstyle="->", color=COLORS["gray"], lw=1.0),
         bbox=dict(boxstyle="round,pad=0.3", fc="white", ec=COLORS["orange"], alpha=0.92),
     )
     ax.annotate(
-        f"$W_{{s,\\min}} = {p_min['W_s']:.2f}$ t\n$GM = {p_min['GM']:.3f}$ m\n({n_at_left}/21 pesos)",
+        f"$W_{{s,\\min}} = {p_min['W_s']:.2f}$ t\n$GM = {p_min['GM']:.3f}$ m\n({n_at_left}/21 weights)",
         xy=(p_min["GM"], p_min["W_s"]),
         xytext=(0.34, 189.0),
         fontsize=8.2,
@@ -433,7 +452,7 @@ def plot_pareto_comparison(
         bbox=dict(boxstyle="round,pad=0.25", fc="white", ec=COLORS["light_gray"], alpha=0.9),
     )
     ax.annotate(
-        f"$GM_{{\\max}} = {p_max['GM']:.3f}$ m\n$W_s = {p_max['W_s']:.2f}$ t\n({n_at_right}/21 pesos)",
+        f"$GM_{{\\max}} = {p_max['GM']:.3f}$ m\n$W_s = {p_max['W_s']:.2f}$ t\n({n_at_right}/21 weights)",
         xy=(p_max["GM"], p_max["W_s"]),
         xytext=(0.74, 213.0),
         fontsize=8.2,
@@ -441,9 +460,9 @@ def plot_pareto_comparison(
         bbox=dict(boxstyle="round,pad=0.25", fc="white", ec=COLORS["light_gray"], alpha=0.9),
     )
 
-    ax.set_xlabel("Altura metacêntrica inicial, $GM$ (m)")
-    ax.set_ylabel("Peso de aço estrutural, $W_s$ (t)")
-    ax.set_title("Fronteira de Pareto: $\\varepsilon$-constraint vs. Soma Ponderada")
+    ax.set_xlabel("Initial metacentric height, $GM$ (m)")
+    ax.set_ylabel("Structural steel weight, $W_s$ (t)")
+    ax.set_title("Pareto Front: $\\varepsilon$-constraint vs. Weighted Sum")
     ax.set_xlim(p_min["GM"] - 0.04, p_max["GM"] + 0.04)
     ax.set_ylim(p_min["W_s"] - 3.0, p_max["W_s"] + 4.5)
     ax.legend(loc="upper left", frameon=True, framealpha=0.95)
@@ -468,13 +487,13 @@ def plot_regimes_and_variables(
     transitions = regime_analysis["transition_gms"]
 
     series = [
-        ("L", np.array([p["L"] for p in pareto_points]), "Comprimento, $L$ (m)", params.L_max, "$L_{\\max} = 60$ m"),
-        ("B", np.array([p["B"] for p in pareto_points]), "Boca, $B$ (m)", params.B_max, "$B_{\\max} = 11$ m"),
-        ("D", np.array([p["D"] for p in pareto_points]), "Pontal, $D$ (m)", None, None),
-        ("T", np.array([p["T"] for p in pareto_points]), "Calado, $T$ (m)", params.T_max, "$T_{\\max} = 2.80$ m"),
-        ("W_b", np.array([p["W_b"] for p in pareto_points]), "Peso de lastro, $W_b$ (t)", None, None),
-        ("KG", np.array([p["KG"] for p in pareto_points]), "Centro de gravidade, $KG$ (m)", None, None),
-        ("slope", slopes, "Inclinação marginal, $dW_s/dGM$ (t/m)", None, None),
+        ("L", np.array([p["L"] for p in pareto_points]), "Length, $L$ (m)", params.L_max, "$L_{\\max} = 60$ m"),
+        ("B", np.array([p["B"] for p in pareto_points]), "Beam, $B$ (m)", params.B_max, "$B_{\\max} = 11$ m"),
+        ("D", np.array([p["D"] for p in pareto_points]), "Depth, $D$ (m)", None, None),
+        ("T", np.array([p["T"] for p in pareto_points]), "Draft, $T$ (m)", params.T_max, "$T_{\\max} = 2.80$ m"),
+        ("W_b", np.array([p["W_b"] for p in pareto_points]), "Ballast weight, $W_b$ (t)", None, None),
+        ("KG", np.array([p["KG"] for p in pareto_points]), "Center of gravity, $KG$ (m)", None, None),
+        ("slope", slopes, "Marginal slope, $dW_s/dGM$ (t/m)", None, None),
     ]
 
     fig, axes = plt.subplots(4, 2, figsize=(11.5, 12.2), sharex=True)
@@ -578,11 +597,11 @@ def plot_regimes_and_variables(
         )
     for t_gm in transitions:
         ax_last.axvline(t_gm, color=COLORS["gray"], linestyle=":", linewidth=1.2, zorder=2)
-    ax_last.set_ylabel("Peso de aço, $W_s$ (t)")
+    ax_last.set_ylabel("Steel weight, $W_s$ (t)")
     ax_last.legend(loc="upper left", frameon=True, framealpha=0.95, fontsize=8.3)
 
-    axes_flat[6].set_xlabel("Altura metacêntrica inicial, $GM$ (m)")
-    axes_flat[7].set_xlabel("Altura metacêntrica inicial, $GM$ (m)")
+    axes_flat[6].set_xlabel("Initial metacentric height, $GM$ (m)")
+    axes_flat[7].set_xlabel("Initial metacentric height, $GM$ (m)")
 
     # Legenda global no topo
     handles, labels = axes_flat[0].get_legend_handles_labels()
@@ -596,7 +615,7 @@ def plot_regimes_and_variables(
         framealpha=0.95,
     )
     fig.suptitle(
-        "Evolução das Variáveis de Projeto, Inclinação Marginal e Regimes de Restrições Ativas",
+        "Design Variables, Marginal Slope, and Active-Constraint Regimes",
         y=1.022,
     )
     fig.tight_layout(rect=[0, 0, 1, 0.965])
@@ -631,7 +650,7 @@ def plot_sensitivity_analysis(
             "--",
             color=COLORS["blue"],
             linewidth=1.8,
-            label="Caso base",
+            label="Base case",
             zorder=2,
         )
 
@@ -656,17 +675,17 @@ def plot_sensitivity_analysis(
                 ax_ins.set_xlim(0.75, 0.91)
                 ax_ins.set_ylim(189.5, 200.5)
                 ax_ins.tick_params(labelsize=7.5)
-                ax_ins.set_title("Zoom no joelho", fontsize=7.8)
+                ax_ins.set_title("Zoom near knee", fontsize=7.8)
                 ax_ins.grid(True, alpha=0.25, linestyle="--")
                 ax.indicate_inset_zoom(ax_ins, edgecolor=COLORS["gray"], alpha=0.6)
         else:
             # Caso infactível (Eclusa estreita B_max = 10.0 m)
             fr = res["feasibility_report"]
             rel = fr.get("relaxed_max_gm")
-            msg = "CENÁRIO INFACTÍVEL\nNenhuma solução satisfaz g1..g9"
+            msg = "INFEASIBLE SCENARIO\nNo design satisfies g1..g9"
             if rel is not None:
                 msg += (
-                    f"\n\nMáximo GM atingível\n(relaxando apenas g5):\n"
+                    f"\n\nMaximum achievable GM\n(relaxing only g5):\n"
                     f"GM = {rel['GM']:.3f} m < 0.30 m\n"
                     f"(L={rel['L']:.1f} m, B={rel['B']:.1f} m, T={rel['T']:.2f} m)"
                 )
@@ -692,7 +711,7 @@ def plot_sensitivity_analysis(
 
     # 6º subplot: sobreposição de todos os cenários factíveis
     ax_all = axes_flat[5]
-    ax_all.plot(gm_base, ws_base, "-", color=COLORS["blue"], linewidth=2.4, label="Caso base", zorder=4)
+    ax_all.plot(gm_base, ws_base, "-", color=COLORS["blue"], linewidth=2.4, label="Base case", zorder=4)
     for idx, scen in enumerate(sensitivity_results):
         res = scen["result"]
         if res["feasible"]:
@@ -706,20 +725,20 @@ def plot_sensitivity_analysis(
                 linewidth=1.8,
                 label=scen["short_label"],
             )
-    ax_all.set_title("Visão Integrada (Cenários Factíveis)", fontsize=10.2)
+    ax_all.set_title("Integrated View (Feasible Scenarios)", fontsize=10.2)
     ax_all.set_xlabel("$GM$ (m)")
     ax_all.set_ylabel("$W_s$ (t)")
     ax_all.set_xlim(0.25, 1.12)
     ax_all.set_ylim(176.0, 220.0)
     ax_all.legend(loc="upper left", frameon=True, framealpha=0.92, fontsize=7.6)
 
-    fig.suptitle("Análise de Sensibilidade da Fronteira de Pareto (Hidrovia Tietê–Paraná)", y=1.01)
+    fig.suptitle("Pareto Front Sensitivity Analysis (Tietê–Paraná Waterway)", y=1.01)
     fig.tight_layout()
     paths_panel = save_figure(fig, fig_dir, "fig03_sensitivity_panel")
 
     # Figura 2: Gráfico amplo sobreposto apenas dos cenários factíveis
     fig2, ax2 = plt.subplots(figsize=(8.6, 5.4))
-    ax2.plot(gm_base, ws_base, "-", color=COLORS["blue"], linewidth=2.6, label="Caso base", zorder=5)
+    ax2.plot(gm_base, ws_base, "-", color=COLORS["blue"], linewidth=2.6, label="Base case", zorder=5)
     for idx, scen in enumerate(sensitivity_results):
         res = scen["result"]
         if res["feasible"]:
@@ -736,7 +755,7 @@ def plot_sensitivity_analysis(
     ax2.text(
         0.98,
         0.04,
-        "Nota: Cenário 2 ($B_{\\max} = 10.0$ m) é infactível ($GM_{\\max} = -0.044$ m).",
+        "Note: Scenario 2 ($B_{\\max} = 10.0$ m) is infeasible ($GM_{\\max} = -0.044$ m).",
         transform=ax2.transAxes,
         ha="right",
         va="bottom",
@@ -744,9 +763,9 @@ def plot_sensitivity_analysis(
         color=COLORS["red"],
         bbox=dict(boxstyle="round,pad=0.3", fc="#FFF5F5", ec=COLORS["red"], alpha=0.9),
     )
-    ax2.set_xlabel("Altura metacêntrica inicial, $GM$ (m)")
-    ax2.set_ylabel("Peso de aço estrutural, $W_s$ (t)")
-    ax2.set_title("Comparação Consolidada das Fronteiras de Pareto — Análise de Sensibilidade")
+    ax2.set_xlabel("Initial metacentric height, $GM$ (m)")
+    ax2.set_ylabel("Structural steel weight, $W_s$ (t)")
+    ax2.set_title("Consolidated Pareto Front Comparison — Sensitivity Analysis")
     ax2.set_xlim(0.25, 1.12)
     ax2.set_ylim(177.0, 219.0)
     ax2.legend(loc="upper left", frameon=True, framealpha=0.95)
@@ -784,7 +803,7 @@ def plot_set_based_design(
         alpha=0.22,
         edgecolors="none",
         rasterized=True,
-        label=f"Projetos factíveis SBD ({sbd_result['n_feasible']:,} de {sbd_result['total_points']:,})".replace(",", "."),
+        label=f"Feasible SBD designs ({sbd_result['n_feasible']:,} of {sbd_result['total_points']:,})",
         zorder=1,
     )
 
@@ -795,7 +814,7 @@ def plot_set_based_design(
         "-",
         color=COLORS["blue"],
         linewidth=2.3,
-        label=f"Fronteira contínua $\\varepsilon$-constraint ({eps_result['elapsed_seconds']:.2f} s)",
+        label=f"Continuous $\\varepsilon$-constraint front ({eps_result['elapsed_seconds']:.2f} s)",
         zorder=3,
     )
 
@@ -807,7 +826,7 @@ def plot_set_based_design(
         color=COLORS["orange"],
         markersize=5.0,
         linewidth=1.3,
-        label=f"Pareto discreto SBD ({sbd_result['n_non_dominated']} pontos; {sbd_result['elapsed_seconds']:.3f} s)",
+        label=f"Discrete SBD Pareto ({sbd_result['n_non_dominated']} points; {sbd_result['elapsed_seconds']:.3f} s)",
         zorder=4,
     )
 
@@ -821,7 +840,7 @@ def plot_set_based_design(
     ax_ins.set_xlim(0.76, 0.97)
     ax_ins.set_ylim(189.0, 217.5)
     ax_ins.set_title(
-        "Detalhe na região do joelho",
+        "Detail near knee",
         fontsize=8.4,
         pad=4,
         bbox=dict(boxstyle="round,pad=0.2", fc="white", ec=COLORS["light_gray"], lw=0.6, alpha=0.95),
@@ -834,9 +853,9 @@ def plot_set_based_design(
         ax_ins.spines[sp].set_linewidth(0.8)
     ax.indicate_inset_zoom(ax_ins, edgecolor=COLORS["gray"], alpha=0.55)
 
-    ax.set_xlabel("Altura metacêntrica inicial, $GM$ (m)")
-    ax.set_ylabel("Peso de aço estrutural, $W_s$ (t)")
-    ax.set_title("Abordagem Set-Based Design (Grade 4D Vetorizada) vs. $\\varepsilon$-constraint")
+    ax.set_xlabel("Initial metacentric height, $GM$ (m)")
+    ax.set_ylabel("Structural steel weight, $W_s$ (t)")
+    ax.set_title("Set-Based Design (Vectorized 4D Grid) vs. $\\varepsilon$-constraint")
     ax.legend(loc="lower right", frameon=True, framealpha=0.95, fontsize=8.4)
     fig.tight_layout()
     return save_figure(fig, fig_dir, "fig05_set_based_design")
@@ -883,11 +902,11 @@ def plot_knee_recommendation(
         s=110,
         marker="*",
         zorder=6,
-        label="Projeto recomendado (joelho / $B = B_{\\max}$)",
+        label="Recommended design (knee / $B = B_{\\max}$)",
     )
     ax1.annotate(
         (
-            f"Projeto Recomendado (Joelho)\n"
+            f"Recommended Design (Knee)\n"
             f"$L={rec['L']:.2f}$ m, $B={rec['B']:.2f}$ m, $D={rec['D']:.2f}$ m, $T={rec['T']:.2f}$ m\n"
             f"$W_s={rec['W_s']:.2f}$ t, $W_b={rec['W_b']:.1f}$ t, $GM={rec['GM']:.3f}$ m"
         ),
@@ -897,8 +916,8 @@ def plot_knee_recommendation(
         arrowprops=dict(arrowstyle="->", color=COLORS["red"], lw=1.3),
         bbox=dict(boxstyle="round,pad=0.4", fc="#FFFDF5", ec=COLORS["red"], lw=1.1),
     )
-    ax1.set_ylabel("Peso de aço estrutural, $W_s$ (t)")
-    ax1.set_title("Seleção do Projeto Recomendado ao Armador — Transição Crítica ($B = B_{\\max}$)")
+    ax1.set_ylabel("Structural steel weight, $W_s$ (t)")
+    ax1.set_title("Recommended Design for Shipowner — Critical Transition ($B = B_{\\max}$)")
     ax1.legend(loc="lower right", frameon=True, framealpha=0.95, fontsize=8.3)
 
     # Painel inferior: custo marginal dW_s/dGM
@@ -911,7 +930,7 @@ def plot_knee_recommendation(
     ax2.axvline(rec["GM"], color=COLORS["red"], linestyle="--", linewidth=1.3, alpha=0.85)
     ax2.annotate(
         (
-            f"Salto no custo marginal:\n"
+            f"Marginal cost jump:\n"
             f"{knee_info['slope_before_knee']:.1f} t/m → {knee_info['slope_after_knee']:.1f} t/m "
             f"({knee_info['slope_jump_ratio']:.1f}×)"
         ),
@@ -923,8 +942,8 @@ def plot_knee_recommendation(
         arrowprops=dict(arrowstyle="->", color=COLORS["red"], lw=1.2),
         bbox=dict(boxstyle="round,pad=0.35", fc="white", ec=COLORS["red"], alpha=0.95),
     )
-    ax2.set_xlabel("Altura metacêntrica inicial, $GM$ (m)")
-    ax2.set_ylabel("Custo marginal, $dW_s/dGM$ (t/m)")
+    ax2.set_xlabel("Initial metacentric height, $GM$ (m)")
+    ax2.set_ylabel("Marginal cost, $dW_s/dGM$ (t/m)")
     ax2.set_ylim(0, np.nanmax(slopes) * 1.15)
 
     fig.tight_layout()
@@ -1061,16 +1080,16 @@ def export_all_results(
     # 5. Tarefa 5 — Resumo de sensibilidade + CSVs por cenário
     sens_rows = [
         {
-            "cenario": "Caso Base",
-            "alteracao": "Padrão",
-            "factivel": "Sim",
+            "cenario": "Base Case",
+            "alteracao": "Default",
+            "factivel": "Yes",
             "Ws_min_t": f"{eps_base['sol_min_ws']['W_s']:.3f}",
             "Ws_max_t": f"{eps_base['sol_max_gm']['W_s']:.3f}",
             "GM_min_m": f"{eps_base['sol_min_ws']['GM']:.4f}",
             "GM_max_m": f"{eps_base['sol_max_gm']['GM']:.4f}",
             "delta_Ws_min_vs_base_t": "0.000",
             "delta_GM_max_vs_base_m": "0.0000",
-            "observacao": "Referência",
+            "observacao": "Reference",
         }
     ]
     base_ws_min = eps_base["sol_min_ws"]["W_s"]
@@ -1080,7 +1099,7 @@ def export_all_results(
         res = scen["result"]
         if res["feasible"]:
             p0, p1 = res["sol_min_ws"], res["sol_max_gm"]
-            obs = "Fronteira contínua gerada"
+            obs = "Continuous Pareto front generated"
             if scen["key"] == "seca":
                 # Calcula desvio máximo no interior da fronteira
                 ws_b = np.array([p["W_s"] for p in eps_base["points"]])
@@ -1089,12 +1108,12 @@ def export_all_results(
                 gm_s = np.array([p["GM"] for p in res["points"]])
                 ws_s_interp = np.interp(gm_b, gm_s, ws_s)
                 max_diff = float(np.max(ws_s_interp - ws_b))
-                obs = f"Extremos iguais; impacto local até +{max_diff:.2f} t na região do joelho (g1 ativa)"
+                obs = f"Unchanged extremes; local penalty up to +{max_diff:.2f} t near the knee (g1 active)"
             sens_rows.append(
                 {
                     "cenario": scen["title"],
                     "alteracao": scen["short_label"],
-                    "factivel": "Sim",
+                    "factivel": "Yes",
                     "Ws_min_t": f"{p0['W_s']:.3f}",
                     "Ws_max_t": f"{p1['W_s']:.3f}",
                     "GM_min_m": f"{p0['GM']:.4f}",
@@ -1126,14 +1145,14 @@ def export_all_results(
             )
         else:
             rel = res["feasibility_report"].get("relaxed_max_gm")
-            obs = "Infactível (nenhum ponto satisfaz g1..g9)"
+            obs = "Infeasible (no point satisfies g1..g9)"
             if rel is not None:
-                obs = f"Infactível: max GM relaxando g5 = {rel['GM']:.4f} m (< 0.30 m)"
+                obs = f"Infeasible: max GM relaxing g5 = {rel['GM']:.4f} m (< 0.30 m)"
             sens_rows.append(
                 {
                     "cenario": scen["title"],
                     "alteracao": scen["short_label"],
-                    "factivel": "Não",
+                    "factivel": "No",
                     "Ws_min_t": "-",
                     "Ws_max_t": "-",
                     "GM_min_m": "-",
@@ -1165,7 +1184,7 @@ def export_all_results(
 
     comp_rows = [
         {
-            "metodo": "Set-Based Design (Grade 4D vetorizada)",
+            "metodo": "Set-Based Design (Vectorized 4D Grid)",
             "total_avaliacoes": sbd_result["total_points"],
             "pontos_factiveis": sbd_result["n_feasible"],
             "pontos_pareto": sbd_result["n_non_dominated"],
@@ -1188,69 +1207,72 @@ def export_all_results(
     # 7. Tarefa 7 — Ficha técnica do projeto recomendado
     rec = knee_info["recommended"]
     rec_rows = [
-        {"grandeza": "Comprimento (L)", "valor": f"{rec['L']:.4f}", "unidade": "m"},
-        {"grandeza": "Boca (B)", "valor": f"{rec['B']:.4f}", "unidade": "m"},
-        {"grandeza": "Pontal (D)", "valor": f"{rec['D']:.4f}", "unidade": "m"},
-        {"grandeza": "Calado (T)", "valor": f"{rec['T']:.4f}", "unidade": "m"},
-        {"grandeza": "Borda-livre (f = D - T)", "valor": f"{rec['freeboard']:.4f}", "unidade": "m"},
-        {"grandeza": "Razão L/D", "valor": f"{rec['L_over_D']:.4f}", "unidade": "-"},
-        {"grandeza": "Razão L/B", "valor": f"{rec['L_over_B']:.4f}", "unidade": "-"},
-        {"grandeza": "Deslocamento (Delta)", "valor": f"{rec['delta']:.3f}", "unidade": "t"},
-        {"grandeza": "Peso de aço (W_s)", "valor": f"{rec['W_s']:.3f}", "unidade": "t"},
-        {"grandeza": "Peso de lastro (W_b)", "valor": f"{rec['W_b']:.3f}", "unidade": "t"},
-        {"grandeza": "Peso da carga (W_c)", "valor": f"{params.W_c:.3f}", "unidade": "t"},
-        {"grandeza": "Altura equivalente de lastro (h_b)", "valor": f"{rec['h_b']:.4f}", "unidade": "m"},
-        {"grandeza": "Centro de gravidade (KG)", "valor": f"{rec['KG']:.4f}", "unidade": "m"},
-        {"grandeza": "Centro de carena (KB)", "valor": f"{rec['KB']:.4f}", "unidade": "m"},
-        {"grandeza": "Raio metacêntrico (BM)", "valor": f"{rec['BM']:.4f}", "unidade": "m"},
-        {"grandeza": "Altura metacêntrica (GM)", "valor": f"{rec['GM']:.4f}", "unidade": "m"},
-        {"grandeza": "Restrições ativas", "valor": format_active_set(rec["active_constraints"]), "unidade": "-"},
+        {"quantity": "Length (L)", "value": f"{rec['L']:.4f}", "unit": "m"},
+        {"quantity": "Beam (B)", "value": f"{rec['B']:.4f}", "unit": "m"},
+        {"quantity": "Depth (D)", "value": f"{rec['D']:.4f}", "unit": "m"},
+        {"quantity": "Draft (T)", "value": f"{rec['T']:.4f}", "unit": "m"},
+        {"quantity": "Freeboard (f = D - T)", "value": f"{rec['freeboard']:.4f}", "unit": "m"},
+        {"quantity": "Length-to-depth ratio (L/D)", "value": f"{rec['L_over_D']:.4f}", "unit": "-"},
+        {"quantity": "Length-to-beam ratio (L/B)", "value": f"{rec['L_over_B']:.4f}", "unit": "-"},
+        {"quantity": "Displacement (Delta)", "value": f"{rec['delta']:.3f}", "unit": "t"},
+        {"quantity": "Structural steel weight (W_s)", "value": f"{rec['W_s']:.3f}", "unit": "t"},
+        {"quantity": "Ballast weight (W_b)", "value": f"{rec['W_b']:.3f}", "unit": "t"},
+        {"quantity": "Deck cargo weight (W_c)", "value": f"{params.W_c:.3f}", "unit": "t"},
+        {"quantity": "Equivalent ballast layer height (h_b)", "value": f"{rec['h_b']:.4f}", "unit": "m"},
+        {"quantity": "Center of gravity (KG)", "value": f"{rec['KG']:.4f}", "unit": "m"},
+        {"quantity": "Center of buoyancy (KB)", "value": f"{rec['KB']:.4f}", "unit": "m"},
+        {"quantity": "Metacentric radius (BM)", "value": f"{rec['BM']:.4f}", "unit": "m"},
+        {"quantity": "Initial metacentric height (GM)", "value": f"{rec['GM']:.4f}", "unit": "m"},
+        {"quantity": "Active constraints", "value": format_active_set(rec["active_constraints"]), "unit": "-"},
     ]
-    _write_csv(results_dir / "task7_recommended_design.csv", ["grandeza", "valor", "unidade"], rec_rows)
+    _write_csv(results_dir / "task7_recommended_design.csv", ["quantity", "value", "unit"], rec_rows)
 
-    # Relatório técnico completo em Markdown
+    # Relatório técnico completo em Markdown (em inglês, conforme solicitado)
     report_path = results_dir / "summary_report.md"
     ev_chk = validation["evaluation"]
     p_min = eps_base["sol_min_ws"]
     p_max = eps_base["sol_max_gm"]
 
     lines = [
-        "# Relatório Técnico — Otimização Multiobjetivo de Barcaça de Convés (Hidrovia Tietê–Paraná)",
+        "# Technical Report — Multi-Objective Optimization of a Deck Barge (Tietê–Paraná Waterway)",
         "",
-        "## 1. Validação do Modelo (`x_check = [55.0, 11.0, 3.1, 2.4]`)",
+        "## 1. Model Validation (`x_check = [55.0, 11.0, 3.1, 2.4]`)",
         "",
-        f"- **Deslocamento ($\\Delta$)**: {ev_chk['delta']:.3f} t",
-        f"- **Peso de aço ($W_s$)**: {ev_chk['W_s']:.3f} t (referência: 194.3 t) — **OK**",
-        f"- **Peso de lastro ($W_b$)**: {ev_chk['W_b']:.3f} t (referência: 257.7 t) — **OK**",
-        f"- **Centro de gravidade ($KG$)**: {ev_chk['KG']:.4f} m (referência: 4.584 m) — **OK**",
-        f"- **Altura metacêntrica ($GM$)**: {ev_chk['GM']:.4f} m (referência: 0.817 m) — **OK**",
-        f"- **Erro máximo da Jacobiana analítica vs. diferenças finitas**: `{validation['max_jacobian_error']:.2e}`",
+        f"- **Displacement ($\\Delta$)**: {ev_chk['delta']:.3f} t",
+        f"- **Structural steel weight ($W_s$)**: {ev_chk['W_s']:.3f} t (reference: 194.3 t) — **PASS**",
+        f"- **Ballast weight ($W_b$)**: {ev_chk['W_b']:.3f} t (reference: 257.7 t) — **PASS**",
+        f"- **Vertical center of gravity ($KG$)**: {ev_chk['KG']:.4f} m (reference: 4.584 m) — **PASS**",
+        f"- **Initial metacentric height ($GM$)**: {ev_chk['GM']:.4f} m (reference: 0.817 m) — **PASS**",
+        f"- **Maximum analytical vs. finite-difference Jacobian error**: `{validation['max_jacobian_error']:.2e}`",
         "",
-        "| Restrição | Descrição | Valor $g_i(x)$ | Situação |",
+        "| Constraint | Description | Value $g_i(x)$ | Status |",
         "| :--- | :--- | ---: | :--- |",
     ]
     for row in validation["constraints_table"]:
+        cname = row["restricao"]
+        desc_en = CONSTRAINT_DESCRIPTIONS_EN.get(cname, row["descricao"])
+        status_en = STATUS_EN.get(row["status"], row["status"])
         lines.append(
-            f"| `{row['restricao']}` | {row['descricao']} | {row['valor']:.5f} | {row['status']} |"
+            f"| `{cname}` | {desc_en} | {row['valor']:.5f} | {status_en} |"
         )
 
     lines += [
         "",
-        "## 2. Ótimos Mono-Objetivo (SLSQP + Multi-start)",
+        "## 2. Single-Objective Optima (SLSQP + Multi-Start)",
         "",
-        "| Problema | $L$ (m) | $B$ (m) | $D$ (m) | $T$ (m) | $\\Delta$ (t) | $W_s$ (t) | $W_b$ (t) | $KG$ (m) | $GM$ (m) | Restrições Ativas |",
+        "| Problem | $L$ (m) | $B$ (m) | $D$ (m) | $T$ (m) | $\\Delta$ (t) | $W_s$ (t) | $W_b$ (t) | $KG$ (m) | $GM$ (m) | Active Constraints |",
         "| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | :--- |",
         f"| $\\min W_s$ | {p_min['L']:.3f} | {p_min['B']:.3f} | {p_min['D']:.3f} | {p_min['T']:.3f} | {p_min['delta']:.1f} | **{p_min['W_s']:.2f}** | {p_min['W_b']:.1f} | {p_min['KG']:.3f} | {p_min['GM']:.4f} | `{format_active_set(p_min['active_constraints'])}` |",
         f"| $\\max GM$ | {p_max['L']:.3f} | {p_max['B']:.3f} | {p_max['D']:.3f} | {p_max['T']:.3f} | {p_max['delta']:.1f} | {p_max['W_s']:.2f} | {p_max['W_b']:.1f} | {p_max['KG']:.3f} | **{p_max['GM']:.4f}** | `{format_active_set(p_max['active_constraints'])}` |",
         "",
-        "## 3. Fronteira de Pareto: $\\varepsilon$-constraint vs. Soma Ponderada",
+        "## 3. Pareto Front: $\\varepsilon$-constraint vs. Weighted Sum",
         "",
-        f"- **$\\varepsilon$-constraint**: {len(eps_base['points'])} pontos uniformemente espaçados em $GM \\in [{p_min['GM']:.4f}, {p_max['GM']:.4f}]$ m (tempo: {eps_base['elapsed_seconds']:.2f} s), cobrindo de forma contínua todos os regimes de restrições ativas.",
-        f"- **Soma ponderada**: {len(ws_base['points'])} pesos uniformes $w \\in [0, 1]$ (tempo: {ws_base['elapsed_seconds']:.2f} s). Por conta da estrutura quase linear por trechos e da forte quina em $B = B_{{\\max}}$, a soma ponderada concentra a maioria dos pesos nos extremos e no joelho, deixando grandes lacunas nos trechos intermediários.",
+        f"- **$\\varepsilon$-constraint**: {len(eps_base['points'])} evenly spaced points across $GM \\in [{p_min['GM']:.4f}, {p_max['GM']:.4f}]$ m (runtime: {eps_base['elapsed_seconds']:.2f} s), smoothly capturing all active-constraint regimes.",
+        f"- **Weighted sum**: {len(ws_base['points'])} uniform weights $w \\in [0, 1]$ (runtime: {ws_base['elapsed_seconds']:.2f} s). Because the Pareto front is nearly piecewise linear with a sharp kink at $B = B_{{\\max}}$, uniform weights cluster heavily at the endpoints and the knee, leaving wide gaps along the intermediate segments.",
         "",
-        "## 4. Regimes de Restrições Ativas e Inclinação Marginal ($dW_s/dGM$)",
+        "## 4. Active-Constraint Regimes and Marginal Slope ($dW_s/dGM$)",
         "",
-        "| Regime | Intervalo de $GM$ (m) | Intervalo de $W_s$ (t) | Restrições Ativas | $dW_s/dGM$ médio (t/m) | $dW_s/dGM$ secante (t/m) |",
+        "| Regime | $GM$ Range (m) | $W_s$ Range (t) | Active Constraints | Mean $dW_s/dGM$ (t/m) | Secant $dW_s/dGM$ (t/m) |",
         "| :---: | :---: | :---: | :--- | ---: | ---: |",
     ]
     for r in regime_analysis["regimes_summary"]:
@@ -1260,15 +1282,15 @@ def export_all_results(
 
     lines += [
         "",
-        "### Interpretação Física das Transições",
+        "### Naval Architecture Interpretation of Regime Transitions",
         "",
-        "- **Regime 1 (`{g4, g8, g9}`)**: O casco cresce de forma homotética respeitando a borda-livre mínima ($g_4$), a esbeltez máxima $L/D = 18$ ($g_8$) e $L/B = 5$ ($g_9$). O aumento de boca $B$ amplia $BM = B^2/(12T)$ e o lastro $W_b$ reduz $KG$, gerando ganho de estabilidade com baixo custo estrutural.",
-        "- **Regime 2 (`{g7, g8, g9}`)**: Os tanques de lastro atingem sua capacidade máxima ($g_7$ ativa). A borda-livre passa a ter folga ($g_4$ inativa), pois $T$ deixa de acompanhar $D - f_{\\min}$; a boca ainda cresce até o limite da eclusa.",
-        "- **Regime 3 (`{g2, g7, g8}`)**: A boca atinge o limite das eclusas ($B = B_{\\max} = 11.0$ m, $g_2$ ativa) e $L/B > 5$ ($g_9$ inativa). Sem poder aumentar $B$, o único mecanismo restante para elevar $GM$ é alongar $L$ (até $60$ m) e elevar $D = L/18$ para ganhar volume de lastro, fazendo o custo marginal $dW_s/dGM$ saltar drasticamente.",
+        "- **Regime 1 (`{g4, g8, g9}`)**: The hull scales homothetically along minimum freeboard ($g_4$), maximum slenderness $L/D = 18$ ($g_8$), and minimum $L/B = 5$ ($g_9$). Increasing beam $B$ raises $BM = B^2/(12T)$ while added ballast $W_b$ lowers $KG$, yielding stability gains at low structural steel cost.",
+        "- **Regime 2 (`{g7, g8, g9}`)**: Ballast tanks reach full capacity ($g_7$ becomes active). Freeboard gains slack ($g_4$ becomes inactive) as draft $T$ stops tracking $D - f_{\\min}$, while beam continues growing toward the lock limit.",
+        "- **Regime 3 (`{g2, g7, g8}`)**: Beam saturates at the lock width limit ($B = B_{\\max} = 11.0$ m, $g_2$ active) and $L/B > 5$ ($g_9$ inactive). Unable to increase $B$ further, additional $GM$ can only be obtained by elongating $L$ (up to $60$ m) and raising $D = L/18$ to create extra ballast volume and reduce draft, causing the marginal steel cost $dW_s/dGM$ to jump sharply.",
         "",
-        "## 5. Análise de Sensibilidade",
+        "## 5. Sensitivity Analysis",
         "",
-        "| Cenário | Factível | $W_{s,\\min}$ (t) | $W_{s,\\max}$ (t) | $GM_{\\min}$ (m) | $GM_{\\max}$ (m) | $\\Delta W_{s,\\min}$ (t) | $\\Delta GM_{\\max}$ (m) | Observação |",
+        "| Scenario | Feasible | $W_{s,\\min}$ (t) | $W_{s,\\max}$ (t) | $GM_{\\min}$ (m) | $GM_{\\max}$ (m) | $\\Delta W_{s,\\min}$ (t) | $\\Delta GM_{\\max}$ (m) | Notes |",
         "| :--- | :---: | ---: | ---: | ---: | ---: | ---: | ---: | :--- |",
     ]
     for row in sens_rows:
@@ -1278,28 +1300,28 @@ def export_all_results(
 
     lines += [
         "",
-        "## 6. Abordagem Set-Based Design (Grade 4D Vetorizada)",
+        "## 6. Set-Based Design Approach (Vectorized 4D Grid)",
         "",
-        f"- **Dimensões da grade**: `{sbd_result['grid_shape']}` = **{sbd_result['total_points']:,}** combinações avaliadas sem laços `for` em Python.".replace(",", "."),
-        f"- **Intervalos explorados**: $L \\in {sbd_result['ranges']['L']}$ m, $B \\in {sbd_result['ranges']['B']}$ m, $D \\in {sbd_result['ranges']['D']}$ m, $T \\in {sbd_result['ranges']['T']}$ m.",
-        f"- **Projetos factíveis**: **{sbd_result['n_feasible']:,}** ({100.0 * sbd_result['n_feasible'] / sbd_result['total_points']:.2f}% da grade).".replace(",", "."),
-        f"- **Pontos não dominados (Pareto discreto)**: **{sbd_result['n_non_dominated']}**.",
-        f"- **Tempo de execução SBD**: **{sbd_result['elapsed_seconds']:.4f} s** vs. **{eps_base['elapsed_seconds']:.4f} s** do $\\varepsilon$-constraint ({eps_base['elapsed_seconds'] / max(sbd_result['elapsed_seconds'], 1e-9):.1f}× mais rápido na avaliação bruta vetorizada, embora com resolução discreta ligeiramente subótima frente ao SLSQP contínuo).",
+        f"- **Grid dimensions**: `{sbd_result['grid_shape']}` = **{sbd_result['total_points']:,}** design combinations evaluated without Python `for` loops.",
+        f"- **Explored ranges**: $L \\in {sbd_result['ranges']['L']}$ m, $B \\in {sbd_result['ranges']['B']}$ m, $D \\in {sbd_result['ranges']['D']}$ m, $T \\in {sbd_result['ranges']['T']}$ m.",
+        f"- **Feasible designs**: **{sbd_result['n_feasible']:,}** ({100.0 * sbd_result['n_feasible'] / sbd_result['total_points']:.2f}% of the grid).",
+        f"- **Non-dominated designs (discrete Pareto front)**: **{sbd_result['n_non_dominated']}**.",
+        f"- **Runtime comparison**: **{sbd_result['elapsed_seconds']:.4f} s** for vectorized SBD vs. **{eps_base['elapsed_seconds']:.4f} s** for continuous $\\varepsilon$-constraint ({eps_base['elapsed_seconds'] / max(sbd_result['elapsed_seconds'], 1e-9):.1f}× faster for broad design-space exploration, with a small discretization gap relative to continuous SLSQP).",
         "",
-        "## 7. Recomendação ao Armador — Ficha Técnica do Projeto Candidato (Joelho)",
+        "## 7. Shipowner Recommendation — Candidate Design Specification (Knee Point)",
         "",
-        f"- **Critério de seleção**: {knee_info['selection_source']}.",
-        f"- **Transição de custo marginal**: de **{knee_info['slope_before_knee']:.2f} t/m** antes da quina para **{knee_info['slope_after_knee']:.2f} t/m** após $B = B_{{\\max}}$ (salto de **{knee_info['slope_jump_ratio']:.1f}×**).",
+        f"- **Selection criterion**: {knee_info['selection_source']}.",
+        f"- **Marginal cost transition**: from **{knee_info['slope_before_knee']:.2f} t/m** before the knee to **{knee_info['slope_after_knee']:.2f} t/m** beyond $B = B_{{\\max}}$ (a **{knee_info['slope_jump_ratio']:.1f}×** jump).",
         "",
-        "| Grandeza | Valor | Unidade |",
+        "| Quantity | Value | Unit |",
         "| :--- | ---: | :--- |",
     ]
     for row in rec_rows:
-        lines.append(f"| {row['grandeza']} | {row['valor']} | {row['unidade']} |")
+        lines.append(f"| {row['quantity']} | {row['value']} | {row['unit']} |")
 
     lines += [
         "",
-        "**Justificativa de engenharia naval**: Este projeto aproveita integralmente a largura útil das eclusas ($B = 11.00$ m) com o menor comprimento permitido pela proporção estrutural ($L = 55.00$ m, $L/B = 5.0$), entregando $GM = 0.866$ m (quase $3\\times$ o mínimo regulamentar de $0.30$ m) por apenas $+13.55$ t de aço em relação ao mínimo absoluto ($180.05$ t). Buscar estabilidade adicional acima desse ponto exige alongar a barcaça até $60$ m para adicionar $+0.098$ m de $GM$ ao custo de $+21.60$ t extras de aço — um retorno decrescente desfavorável para o armador.",
+        "**Naval architecture rationale**: This candidate design makes full use of the waterway lock width ($B = 11.00$ m) at the shortest length permitted by the proportion constraint ($L = 55.00$ m, $L/B = 5.0$), delivering $GM = 0.866$ m (nearly $3\\times$ the regulatory minimum of $0.30$ m) for only $+13.55$ t of additional steel above the absolute minimum ($180.05$ t). Pushing stability beyond this knee requires stretching the barge up to $60$ m to gain only $+0.098$ m of $GM$ at the expense of $+21.60$ t of extra steel—strongly diminishing returns for the shipowner.",
         "",
     ]
 

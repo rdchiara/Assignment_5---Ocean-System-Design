@@ -137,11 +137,11 @@ def main() -> None:
     # =========================================================================
     _print_header("TAREFA 5 — ANÁLISE DE SENSIBILIDADE")
     scenario_specs = [
-        ("seca", "1. Seca ($T_{\\max} = 2.40$ m)", "$T_{\\max} = 2.40$ m", params.with_updates(T_max=2.40)),
-        ("eclusa_estreita", "2. Eclusa mais estreita ($B_{\\max} = 10.0$ m)", "$B_{\\max} = 10.0$ m", params.with_updates(B_max=10.0)),
-        ("lastro_maior", "3. Tanques de lastro maiores ($\\varphi_b = 0.25$)", "$\\varphi_b = 0.25$", params.with_updates(phi_b=0.25)),
-        ("carga_pesada", "4. Carga +10% mais pesada ($W_c = 1100$ t)", "$W_c = 1100$ t", params.with_updates(W_c=1100.0)),
-        ("cg_mais_alto", "5. CG da carga +0.3 m ($h_c = 3.5$ m)", "$h_c = 3.5$ m", params.with_updates(h_c=3.5)),
+        ("seca", "1. Drought ($T_{\\max} = 2.40$ m)", "$T_{\\max} = 2.40$ m", params.with_updates(T_max=2.40)),
+        ("eclusa_estreita", "2. Narrower lock ($B_{\\max} = 10.0$ m)", "$B_{\\max} = 10.0$ m", params.with_updates(B_max=10.0)),
+        ("lastro_maior", "3. Larger ballast tanks ($\\varphi_b = 0.25$)", "$\\varphi_b = 0.25$", params.with_updates(phi_b=0.25)),
+        ("carga_pesada", "4. Cargo +10% heavier ($W_c = 1100$ t)", "$W_c = 1100$ t", params.with_updates(W_c=1100.0)),
+        ("cg_mais_alto", "5. Cargo CG +0.3 m higher ($h_c = 3.5$ m)", "$h_c = 3.5$ m", params.with_updates(h_c=3.5)),
     ]
 
     sensitivity_results = []
