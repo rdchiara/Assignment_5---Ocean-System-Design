@@ -1,0 +1,18 @@
+grandeza,valor,unidade
+Comprimento (L),55.0000,m
+Boca (B),11.0000,m
+Pontal (D),3.0556,m
+Calado (T),2.4312,m
+Borda-livre (f = D - T),0.6243,m
+Razão L/D,18.0000,-
+Razão L/B,5.0000,-
+Deslocamento (Delta),1470.892,t
+Peso de aço (W_s),193.600,t
+Peso de lastro (W_b),277.292,t
+Peso da carga (W_c),1000.000,t
+Altura equivalente de lastro (h_b),0.4583,m
+Centro de gravidade (KG),4.4972,m
+Centro de carena (KB),1.2156,m
+Raio metacêntrico (BM),4.1474,m
+Altura metacêntrica (GM),0.8659,m
+Restrições ativas,"{g2, g7, g8, g9}",-

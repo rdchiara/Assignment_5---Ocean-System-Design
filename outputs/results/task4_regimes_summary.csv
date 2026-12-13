@@ -1,0 +1,4 @@
+regime,n_pontos,GM_inicio_m,GM_fim_m,Ws_inicio_t,Ws_fim_t,restricoes_ativas,extras_extremos,dWs_dGM_medio_t_por_m,dWs_dGM_secante_t_por_m,dWs_dGM_min_t_por_m,dWs_dGM_max_t_por_m
+1,62,0.30000,0.80618,180.049,191.808,"{g4, g8, g9}",início: {g5} | fim: -,23.231,23.230,21.526,25.057
+2,7,0.81447,0.86426,192.017,193.551,"{g7, g8, g9}",início: {g4} | fim: -,30.816,30.816,30.744,30.888
+3,12,0.87256,0.96384,195.006,215.200,"{g2, g7, g8}",início: - | fim: {g3},221.287,221.238,211.136,232.505

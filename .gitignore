@@ -1,0 +1,34 @@
+# Bytecode e caches do Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+
+# Ambientes virtuais
+.venv/
+venv/
+env/
+ENV/
+
+# Caches de testes, notebooks e linters
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+.coverage
+htmlcov/
+
+# Arquivos temporários de IDE e sistema operacional
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# Nota: a pasta outputs/ é mantida versionada propositalmente para preservar
+# os gráficos (.pdf/.png), tabelas (.csv) e o relatório técnico (.md).

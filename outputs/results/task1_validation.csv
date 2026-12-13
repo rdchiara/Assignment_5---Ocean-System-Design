@@ -1,0 +1,10 @@
+restricao,descricao,valor,status
+g1,Calado máximo (T_max - T >= 0),0.3999999999999999,Com folga
+g2,Boca máxima (B_max - B >= 0),0.0,No limite (ativa)
+g3,Comprimento máximo (L_max - L >= 0),5.0,Com folga
+g4,Borda-livre mínima ((D - T) - f_min >= 0),0.1000000000000002,Com folga
+g5,Estabilidade inicial mínima (GM - GM_min >= 0),0.5173302064127376,Com folga
+g6,Lastro não negativo (W_b >= 0),257.6959999999999,Com folga
+g7,Capacidade dos tanques de lastro (phi_b*L*B*D - W_b/rho >= 0),23.629000000000076,Com folga
+g8,Esbeltez longitudinal máxima ((L/D)_max - L/D >= 0),0.25806451612903203,Com folga
+g9,Razão comprimento/boca mínima (L/B - (L/B)_min >= 0),0.0,No limite (ativa)
