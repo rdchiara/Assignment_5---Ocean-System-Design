@@ -60,7 +60,7 @@
 ### Regime Transitions, Marginal Cost of Stability, and Draft Peak
 
 - **Regime 1 (`{g4, g8, g9}`)**: The hull scales homothetically along minimum freeboard ($g_4$), maximum slenderness $L/D = 18$ ($g_8$), and minimum $L/B = 5$ ($g_9$). Increasing beam $B$ raises $BM = B^2/(12T)$ while added ballast $W_b$ lowers $KG$, yielding stability at a low marginal cost of **23.23 t/m**.
-- **Transition 1 → 2 ($GM \approx 0.810$–$0.815$ m)**: Ballast capacity (`g7`) **enters** and minimum freeboard (`g4`) **leaves**. The double-bottom tanks become full ($h_b = \varphi_b D$), so the slope rises moderately from **23.23 t/m** to **30.82 t/m**.
+- **Transition 1 → 2 ($GM \approx 0.810$ to $0.815$ m)**: Ballast capacity (`g7`) **enters** and minimum freeboard (`g4`) **leaves**. The double-bottom tanks become full ($h_b = \varphi_b D$), so the slope rises moderately from **23.23 t/m** to **30.82 t/m**.
 - **Regime 2 (`{g7, g8, g9}`)**: With ballast tanks saturated (`g7`), freeboard gains slack while beam $B$ keeps increasing toward the lock limit ($10.95 \to 11.00$ m).
 - **Transition 2 → 3 ($GM \approx 0.866$ m, knee)**: Maximum beam (`g2`, $B = B_{\max} = 11.0$ m) **enters** and minimum $L/B$ (`g9`) **leaves**. Once the beam hits the lock wall, the marginal cost of stability jumps sharply from **30.82 t/m** to **221.29 t/m** (a **$7.2\times$** increase, or **$9.5\times$** relative to Regime 1).
 - **Regime 3 (`{g2, g7, g8}`)**: Unable to widen $B$ further, additional $GM$ requires stretching $L$ from $55$ m up to $60$ m (with $D = L/18$) to expand ballast volume and reduce draft $T$, which is structurally very expensive.
