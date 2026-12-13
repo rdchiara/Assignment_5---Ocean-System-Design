@@ -46,17 +46,17 @@ COLORS = {
 
 REGIME_COLORS = ["#0072B2", "#009E73", "#D55E00", "#CC79A7", "#E69F00"]
 
-# Descrições em inglês das 9 restrições para uso nos gráficos e relatório Markdown
+# Descrições em inglês das 9 restrições em LaTeX para uso no relatório Markdown
 CONSTRAINT_DESCRIPTIONS_EN: Dict[str, str] = {
-    "g1": "Maximum draft (T_max - T >= 0)",
-    "g2": "Maximum beam (B_max - B >= 0)",
-    "g3": "Maximum length (L_max - L >= 0)",
-    "g4": "Minimum freeboard ((D - T) - f_min >= 0)",
-    "g5": "Minimum initial stability (GM - GM_min >= 0)",
-    "g6": "Non-negative ballast (W_b >= 0)",
-    "g7": "Ballast tank capacity (phi_b*L*B*D - W_b/rho >= 0)",
-    "g8": "Maximum length-to-depth ratio ((L/D)_max - L/D >= 0)",
-    "g9": "Minimum length-to-beam ratio (L/B - (L/B)_min >= 0)",
+    "g1": "Maximum draft ($T_{\\max} - T \\ge 0$)",
+    "g2": "Maximum beam ($B_{\\max} - B \\ge 0$)",
+    "g3": "Maximum length ($L_{\\max} - L \\ge 0$)",
+    "g4": "Minimum freeboard ($(D - T) - f_{\\min} \\ge 0$)",
+    "g5": "Minimum initial stability ($GM - GM_{\\min} \\ge 0$)",
+    "g6": "Non-negative ballast ($W_b \\ge 0$)",
+    "g7": "Ballast tank capacity ($\\varphi_b L B D - W_b / \\rho \\ge 0$)",
+    "g8": "Maximum length-to-depth ratio ($(L/D)_{\\max} - L/D \\ge 0$)",
+    "g9": "Minimum length-to-beam ratio ($L/B - (L/B)_{\\min} \\ge 0$)",
 }
 
 STATUS_EN: Dict[str, str] = {
@@ -114,10 +114,33 @@ def save_figure(fig: plt.Figure, out_dir: Path, stem: str) -> Tuple[Path, Path]:
 
 
 def format_active_set(active: Tuple[str, ...]) -> str:
-    """Formata um conjunto de restrições ativas para exibição legível."""
+    """Formata um conjunto de restrições ativas para exibição legível (ASCII/CSV)."""
     if not active:
         return "None"
     return "{" + ", ".join(active) + "}"
+
+
+def format_constraint_latex(name: str) -> str:
+    """Formata o identificador de uma restrição (ex.: 'g1' -> '$g_1$')."""
+    if name.startswith("g") and name[1:].isdigit():
+        return f"$g_{name[1:]}$"
+    return f"${name}$"
+
+
+def format_active_set_latex(active: Tuple[str, ...]) -> str:
+    """Formata um conjunto de restrições ativas com subíndices LaTeX."""
+    if not active:
+        return "None"
+    items = [f"g_{c[1:]}" if c.startswith("g") and c[1:].isdigit() else c for c in active]
+    return "$\\{" + ", ".join(items) + "\\}$"
+
+
+def _fmt_signed_delta(val: float, decimals: int) -> str:
+    """Formata variação numérica com sinal, evitando '-0.000' ou '+0.000'."""
+    tol = 0.5 * (10.0 ** (-decimals))
+    if abs(val) < tol:
+        return f"{0.0:.{decimals}f}"
+    return f"{val:+.{decimals}f}"
 
 
 def analyze_regimes_and_slopes(
@@ -1118,8 +1141,8 @@ def export_all_results(
                     "Ws_max_t": f"{p1['W_s']:.3f}",
                     "GM_min_m": f"{p0['GM']:.4f}",
                     "GM_max_m": f"{p1['GM']:.4f}",
-                    "delta_Ws_min_vs_base_t": f"{p0['W_s'] - base_ws_min:+.3f}",
-                    "delta_GM_max_vs_base_m": f"{p1['GM'] - base_gm_max:+.4f}",
+                    "delta_Ws_min_vs_base_t": _fmt_signed_delta(p0["W_s"] - base_ws_min, 3),
+                    "delta_GM_max_vs_base_m": _fmt_signed_delta(p1["GM"] - base_gm_max, 4),
                     "observacao": obs,
                 }
             )
@@ -1227,7 +1250,7 @@ def export_all_results(
     ]
     _write_csv(results_dir / "task7_recommended_design.csv", ["quantity", "value", "unit"], rec_rows)
 
-    # Relatório técnico completo em Markdown (em inglês, conforme solicitado)
+    # Relatório técnico completo em Markdown (em inglês, com notação LaTeX padronizada)
     report_path = results_dir / "summary_report.md"
     ev_chk = validation["evaluation"]
     p_min = eps_base["sol_min_ws"]
@@ -1236,7 +1259,7 @@ def export_all_results(
     lines = [
         "# Technical Report — Multi-Objective Optimization of a Deck Barge (Tietê–Paraná Waterway)",
         "",
-        "## 1. Model Validation (`x_check = [55.0, 11.0, 3.1, 2.4]`)",
+        "## 1. Model Validation ($x_{\\text{check}} = [55.0, 11.0, 3.1, 2.4]$)",
         "",
         f"- **Displacement ($\\Delta$)**: {ev_chk['delta']:.3f} t",
         f"- **Structural steel weight ($W_s$)**: {ev_chk['W_s']:.3f} t (reference: 194.3 t) — **PASS**",
@@ -1253,7 +1276,7 @@ def export_all_results(
         desc_en = CONSTRAINT_DESCRIPTIONS_EN.get(cname, row["descricao"])
         status_en = STATUS_EN.get(row["status"], row["status"])
         lines.append(
-            f"| `{cname}` | {desc_en} | {row['valor']:.5f} | {status_en} |"
+            f"| {format_constraint_latex(cname)} | {desc_en} | {row['valor']:.5f} | {status_en} |"
         )
 
     # Identifica o pico de calado T ao longo da fronteira base (Tarefa 4)
@@ -1261,35 +1284,45 @@ def export_all_results(
     idx_t_peak = int(np.argmax(t_vals))
     pt_t_peak = eps_base["points"][idx_t_peak]
 
+    # Contagem de agrupamento da soma ponderada nos extremos e no joelho
+    gm_w_arr = np.array([float(pt["GM"]) for pt in ws_base["points"]], dtype=float)
+    n_w_left = int(np.sum(np.abs(gm_w_arr - p_min["GM"]) < 1e-3))
+    n_w_knee = int(np.sum(np.abs(gm_w_arr - rec["GM"]) < 1e-3))
+    n_w_right = int(np.sum(np.abs(gm_w_arr - p_max["GM"]) < 1e-3))
+    n_w_total = len(ws_base["points"])
+    n_w_clustered = n_w_left + n_w_knee + n_w_right
+
     lines += [
         "",
         "## 2. Single-Objective Optima (SLSQP + Multi-Start)",
         "",
         "| Problem | $L$ (m) | $B$ (m) | $D$ (m) | $T$ (m) | $\\Delta$ (t) | $W_s$ (t) | $W_b$ (t) | $KG$ (m) | $GM$ (m) | Active Constraints |",
         "| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | :--- |",
-        f"| $\\min W_s$ | {p_min['L']:.3f} | {p_min['B']:.3f} | {p_min['D']:.3f} | {p_min['T']:.3f} | {p_min['delta']:.1f} | **{p_min['W_s']:.2f}** | {p_min['W_b']:.1f} | {p_min['KG']:.3f} | {p_min['GM']:.4f} | `{format_active_set(p_min['active_constraints'])}` |",
-        f"| $\\max GM$ | {p_max['L']:.3f} | {p_max['B']:.3f} | {p_max['D']:.3f} | {p_max['T']:.3f} | {p_max['delta']:.1f} | {p_max['W_s']:.2f} | {p_max['W_b']:.1f} | {p_max['KG']:.3f} | **{p_max['GM']:.4f}** | `{format_active_set(p_max['active_constraints'])}` |",
+        f"| $\\min W_s$ | {p_min['L']:.3f} | {p_min['B']:.3f} | {p_min['D']:.3f} | {p_min['T']:.3f} | {p_min['delta']:.1f} | **{p_min['W_s']:.2f}** | {p_min['W_b']:.1f} | {p_min['KG']:.3f} | {p_min['GM']:.4f} | {format_active_set_latex(p_min['active_constraints'])} |",
+        f"| $\\max GM$ | {p_max['L']:.3f} | {p_max['B']:.3f} | {p_max['D']:.3f} | {p_max['T']:.3f} | {p_max['delta']:.1f} | {p_max['W_s']:.2f} | {p_max['W_b']:.1f} | {p_max['KG']:.3f} | **{p_max['GM']:.4f}** | {format_active_set_latex(p_max['active_constraints'])} |",
         "",
         "### Physical Explanation of Active Constraints",
         "",
-        "- **Minimum-steel optimum (`{g4, g5, g8, g9}`)**:",
-        "  - `g5` ($GM = 0.30$ m): stability is the primary cost driver; any excess $GM$ above the regulatory minimum requires a wider/longer hull or extra ballast, increasing steel weight.",
-        "  - `g9` ($L/B = 5.0$): beam $B$ boosts $BM = B^2/(12T)$ quadratically while steel area scales linearly with $L$ and $B$, so the optimizer makes the barge as beamy (short) as allowed by course-stability/convoy proportion.",
-        "  - `g8` ($L/D = 18.0$): minimizing depth $D$ directly cuts side/bulkhead steel area and lowers the deck cargo vertical position $KG_c = D + h_c$, so $D$ is pushed down to its structural slenderness limit.",
-        "  - `g4` ($D - T = 0.60$ m): with $D$ already at its minimum, the optimizer uses the largest draft allowed by freeboard ($T = D - f_{\\min}$) so it can carry low-lying bottom ballast to reduce $KG$.",
-        "- **Maximum-stability optimum (`{g2, g3, g7, g8}`)**:",
-        "  - `g2` ($B = 11.0$ m): maximum beam maximizes the waterplane inertia term $BM = B^2/(12T)$.",
-        "  - `g3` ($L = 60.0$ m): maximum length maximizes deck/bottom area $L \\cdot B$, lowering draft $T$ for a fixed deck cargo weight $W_c$ (which raises $BM$) and expanding total hull volume for ballast.",
-        "  - `g8` ($L/D = 18.0$): keeping depth at its minimum feasible value ($D = 60/18 = 3.333$ m) keeps the high deck cargo ($KG_c = D + h_c$) as low as possible.",
-        "  - `g7` ($W_b = \\rho \\varphi_b L B D = 330.0$ t): filling the double-bottom ballast tanks completely pulls the overall $KG$ down as much as physically permitted.",
+        "- **Minimum-steel optimum ($\\{g_4, g_5, g_8, g_9\\}$)**:",
+        "  - $g_5$ ($GM = 0.30$ m): stability is the primary cost driver; any excess $GM$ above the regulatory minimum requires a wider/longer hull or extra ballast, increasing steel weight.",
+        "  - $g_9$ ($L/B = 5.0$): beam $B$ boosts $BM = B^2/(12T)$ quadratically while steel area scales linearly with $L$ and $B$, so the optimizer makes the barge as beamy (short) as allowed by course-stability/convoy proportion.",
+        "  - $g_8$ ($L/D = 18.0$): minimizing depth $D$ directly cuts side/bulkhead steel area and lowers the deck cargo vertical position $KG_c = D + h_c$, so $D$ is pushed down to its structural slenderness limit.",
+        "  - $g_4$ ($D - T = 0.60$ m): with $D$ already at its minimum, the optimizer uses the largest draft allowed by freeboard ($T = D - f_{\\min}$) so it can carry low-lying bottom ballast to reduce $KG$.",
+        "- **Maximum-stability optimum ($\\{g_2, g_3, g_7, g_8\\}$)**:",
+        "  - $g_2$ ($B = 11.0$ m): maximum beam maximizes the waterplane inertia term $BM = B^2/(12T)$.",
+        "  - $g_3$ ($L = 60.0$ m): maximum length maximizes deck/bottom area $L \\cdot B$, lowering draft $T$ for a fixed deck cargo weight $W_c$ (which raises $BM$) and expanding total hull volume for ballast.",
+        "  - $g_8$ ($L/D = 18.0$): keeping depth at its minimum feasible value ($D = 60.0/18.0 = 3.333$ m) keeps the high deck cargo ($KG_c = D + h_c$) as low as possible.",
+        "  - $g_7$ ($W_b = \\rho \\varphi_b L B D = 330.0$ t): filling the double-bottom ballast tanks completely pulls the overall $KG$ down as much as physically permitted.",
         "- **Why the minimum-steel design already uses ballast ($W_b = 140.3$ t) even though ballast increases draft**:",
-        "  - With 1000 t of deck cargo sitting high at $KG_c = D + 3.2$ m, an unballasted hull ($W_b = 0$) has a very high $KG$ and must widen and lengthen the hull ($L = 53.87$ m, $B = 10.77$ m, $D = 2.99$ m, $T = 2.04$ m, $W_s = 185.75$ t) just to reach $GM = 0.30$ m through $BM$ alone.",
+        "  - With $1000$ t of deck cargo sitting high at $KG_c = D + 3.2$ m, an unballasted hull ($W_b = 0$) has a very high $KG$ and must widen and lengthen the hull ($L = 53.87$ m, $B = 10.77$ m, $D = 2.99$ m, $T = 2.04$ m, $W_s = 185.75$ t) just to reach $GM = 0.30$ m through $BM$ alone.",
         "  - Adding bottom water ballast at $KG_b = h_b/2 \\approx 0.125$ m lowers $KG$ strongly (and slightly increases $KB = T/2$), which more than offsets the drop in $BM = B^2/(12T)$ caused by the deeper draft ($T = 2.35$ m). As a result, ballast allows a smaller, lighter hull ($L = 53.04$ m, $B = 10.61$ m) that saves **5.70 t of steel** compared to the zero-ballast design.",
         "",
         "## 3. Pareto Front: $\\varepsilon$-constraint vs. Weighted Sum",
         "",
         f"- **$\\varepsilon$-constraint**: {len(eps_base['points'])} evenly spaced points across $GM \\in [{p_min['GM']:.4f}, {p_max['GM']:.4f}]$ m (runtime: {eps_base['elapsed_seconds']:.2f} s), smoothly capturing all active-constraint regimes.",
-        f"- **Weighted sum**: {len(ws_base['points'])} uniform weights $w \\in [0, 1]$ (runtime: {ws_base['elapsed_seconds']:.2f} s). Geometrically, minimizing $w \\tilde{{W}}_s + (1 - w)\\tilde{{f}}_{{GM}}$ finds the point where a line of slope proportional to $(1 - w)/w$ is tangent to the Pareto front. Because this front is nearly piecewise linear across Regimes 1–3 with sharp kinks at the regime transitions (especially the $7.2\\times$ slope jump at $B = B_{{\\max}}$), almost all uniform weights support the frontier at the endpoints or the knee (6/21 weights at $GM = 0.300$ m, 8/21 at $GM = 0.866$ m, and 4/21 at $GM = 0.964$ m), leaving wide unpopulated gaps along the linear stretches.",
+        f"- **Weighted sum**: {n_w_total} uniform weights $w \\in [0, 1]$ (runtime: {ws_base['elapsed_seconds']:.2f} s). Geometrically, minimizing $w \\tilde{{W}}_s + (1 - w)\\tilde{{f}}_{{GM}}$ finds the point where a line of slope proportional to $(1 - w)/w$ is tangent to the Pareto front. Because this front is nearly piecewise linear across Regimes 1–3 with sharp kinks at the regime transitions (especially the $7.2\\times$ slope jump at $B = B_{{\\max}}$), {n_w_clustered} of the {n_w_total} uniform weights collapse onto just three points—the endpoints and the knee ({n_w_left}/{n_w_total} at $GM = {p_min['GM']:.3f}$ m, {n_w_knee}/{n_w_total} at $GM = {rec['GM']:.3f}$ m, and {n_w_right}/{n_w_total} at $GM = {p_max['GM']:.3f}$ m)—leaving wide unpopulated gaps along the linear stretches.",
+        "",
+        "![Pareto Front: Epsilon-Constraint vs. Weighted Sum](../figures/fig01_pareto_comparison.png)",
         "",
         "## 4. Active-Constraint Regimes and Marginal Slope ($dW_s/dGM$)",
         "",
@@ -1298,30 +1331,33 @@ def export_all_results(
     ]
     for r in regime_analysis["regimes_summary"]:
         lines.append(
-            f"| {r['regime_id']} | [{r['gm_min']:.4f}, {r['gm_max']:.4f}] | [{r['ws_min']:.2f}, {r['ws_max']:.2f}] | `{r['active_constraints_str']}` | {r['slope_mean']:.2f} | {r['slope_secant']:.2f} |"
+            f"| {r['regime_id']} | [{r['gm_min']:.4f}, {r['gm_max']:.4f}] | [{r['ws_min']:.2f}, {r['ws_max']:.2f}] | {format_active_set_latex(r['active_constraints'])} | {r['slope_mean']:.2f} | {r['slope_secant']:.2f} |"
         )
 
     lines += [
         "",
         "### Regime Transitions, Marginal Cost of Stability, and Draft Peak",
         "",
-        "- **Regime 1 (`{g4, g8, g9}`)**: The hull scales homothetically along minimum freeboard ($g_4$), maximum slenderness $L/D = 18$ ($g_8$), and minimum $L/B = 5$ ($g_9$). Increasing beam $B$ raises $BM = B^2/(12T)$ while added ballast $W_b$ lowers $KG$, yielding stability at a low marginal cost of **23.23 t/m**.",
-        "- **Transition 1 → 2 ($GM \\approx 0.810$ to $0.815$ m)**: Ballast capacity (`g7`) **enters** and minimum freeboard (`g4`) **leaves**. The double-bottom tanks become full ($h_b = \\varphi_b D$), so the slope rises moderately from **23.23 t/m** to **30.82 t/m**.",
-        "- **Regime 2 (`{g7, g8, g9}`)**: With ballast tanks saturated (`g7`), freeboard gains slack while beam $B$ keeps increasing toward the lock limit ($10.95 \\to 11.00$ m).",
-        "- **Transition 2 → 3 ($GM \\approx 0.866$ m, knee)**: Maximum beam (`g2`, $B = B_{\\max} = 11.0$ m) **enters** and minimum $L/B$ (`g9`) **leaves**. Once the beam hits the lock wall, the marginal cost of stability jumps sharply from **30.82 t/m** to **221.29 t/m** (a **$7.2\\times$** increase, or **$9.5\\times$** relative to Regime 1).",
-        "- **Regime 3 (`{g2, g7, g8}`)**: Unable to widen $B$ further, additional $GM$ requires stretching $L$ from $55$ m up to $60$ m (with $D = L/18$) to expand ballast volume and reduce draft $T$, which is structurally very expensive.",
-        f"- **When and why draft $T$ stops increasing with $GM$**: Draft increases throughout Regime 1 and reaches its peak of **$T = {pt_t_peak['T']:.4f}$ m at $GM = {pt_t_peak['GM']:.4f}$ m** (exactly at the Regime 1 → 2 transition where ballast tanks become full, `g7` enters, and `g4` leaves). In Regime 1, stability is bought primarily by adding bottom ballast $W_b$, which increases displacement $\\Delta$ and pushes draft upward along $T = D - f_{{\\min}}$. Once `g7` saturates, no extra ballast per unit hull volume can be added; growing $L$ and $B$ increases waterplane area $L \\cdot B$ faster than displacement $\\Delta = W_c + W_s + W_b$ (because $W_c = 1000$ t is fixed), so $T = \\Delta / (\\rho L B)$ **decreases** with $GM$ across Regimes 2 and 3—which also helps stability by boosting $BM = B^2/(12T)$.",
+        "- **Regime 1 ($\\{g_4, g_8, g_9\\}$)**: The hull scales homothetically along minimum freeboard ($g_4$), maximum slenderness $L/D = 18.0$ ($g_8$), and minimum $L/B = 5.0$ ($g_9$). Increasing beam $B$ raises $BM = B^2/(12T)$ while added ballast $W_b$ lowers $KG$, yielding stability at a low marginal cost of **23.23 t/m**.",
+        f"- **Transition 1 → 2 ($GM \\approx {pt_t_peak['GM']:.4f}$ m)**: Ballast capacity ($g_7$) **enters** and minimum freeboard ($g_4$) **leaves**. The double-bottom tanks become full ($h_b = \\varphi_b D$), so the slope rises moderately from **23.23 t/m** to **30.82 t/m**.",
+        "- **Regime 2 ($\\{g_7, g_8, g_9\\}$)**: With ballast tanks saturated ($g_7$), freeboard gains slack while beam $B$ keeps increasing toward the lock limit ($10.95 \\to 11.00$ m).",
+        f"- **Transition 2 → 3 ($GM = {rec['GM']:.4f}$ m, knee)**: Maximum beam ($g_2$, $B = B_{{\\max}} = 11.0$ m) **enters** and minimum $L/B$ ($g_9$) **leaves**. Once the beam hits the lock wall, the marginal cost of stability jumps sharply from **30.82 t/m** to **221.29 t/m** (a **$7.2\\times$** increase, or **$9.5\\times$** relative to Regime 1).",
+        "- **Regime 3 ($\\{g_2, g_7, g_8\\}$)**: Unable to widen $B$ further, additional $GM$ requires stretching $L$ from $55.0$ m up to $60.0$ m (with $D = L/18.0$) to expand ballast volume and reduce draft $T$, which is structurally very expensive.",
+        f"- **When and why draft $T$ stops increasing with $GM$**: Draft increases throughout Regime 1 and reaches its peak of **$T = {pt_t_peak['T']:.4f}$ m at $GM = {pt_t_peak['GM']:.4f}$ m** (exactly at the Regime 1 → 2 transition where ballast tanks become full, $g_7$ enters, and $g_4$ leaves). In Regime 1, stability is bought primarily by adding bottom ballast $W_b$, which increases displacement $\\Delta$ and pushes draft upward along $T = D - f_{{\\min}}$. Once $g_7$ saturates, no extra ballast per unit hull volume can be added; growing $L$ and $B$ increases waterplane area $L \\cdot B$ faster than displacement $\\Delta = W_c + W_s + W_b$ (because $W_c = 1000$ t is fixed), so $T = \\Delta / (\\rho L B)$ **decreases** with $GM$ across Regimes 2 and 3—which also helps stability by boosting $BM = B^2/(12T)$.",
+        "",
+        "![Design Variables, Marginal Slope, and Active-Constraint Regimes](../figures/fig02_regimes_and_variables.png)",
         "",
         "## 5. Sensitivity Analysis",
         "",
         "### A Priori Predictions from Base-Case Active Sets (Before Re-Optimization)",
         "",
-        "Using the base-case active sets (`{g4, g8, g9}` in Regime 1, `{g7, g8, g9}` in Regime 2, `{g2, g7, g8}` in Regime 3) and the base draft/beam profiles:",
+        "Using the base-case active sets ($\\{g_4, g_8, g_9\\}$ in Regime 1, $\\{g_7, g_8, g_9\\}$ in Regime 2, $\\{g_2, g_7, g_8\\}$ in Regime 3) and the base draft/beam profiles:",
         "",
-        "1. **Drought ($T_{\\max}: 2.80 \\to 2.40$ m)**: `g1` was never active in the base case, where draft only exceeded $2.40$ m in the middle stretch ($GM \\in [0.60, 0.90]$ m, peaking at $2.443$ m). **Prediction**: endpoints ($W_{s,\\min}$ and $GM_{\\max}$) remain unchanged; the frontier worsens slightly only along the intermediate stretch around the knee where `g1` becomes active.",
-        "2. **Narrower lock ($B_{\\max}: 11.0 \\to 10.0$ m)**: Although `g2` was active only in Regime 3, the base case already required $B \\ge 10.61$ m even at $GM = 0.30$ m. **Prediction**: cutting $B_{\\max}$ to $10.0$ m invalidates the entire base frontier and reduces $BM \\propto B^2$ by $\\sim 17\\%$, risking complete infeasibility.",
-        "3. **Larger ballast tanks ($\\varphi_b: 0.15 \\to 0.25$)**: `g7` is inactive throughout Regime 1 and active only in Regimes 2 and 3 ($GM > 0.814$ m). **Prediction**: zero impact on Regime 1 (identical $W_{s,\\min}$); substantial improvement across Regimes 2 and 3 with a higher $GM_{\\max}$ and a delayed transition.",
-        "4. **Cargo $+10\\%$ heavier ($W_c: 1000 \\to 1100$ t)** and **Cargo CG $+0.3$ m higher ($h_c: 3.2 \\to 3.5$ m)**: Both parameters directly enter the weight equilibrium and $KG$ (hence `g5`, `g7`, and the $\\varepsilon$-constraint), which bind across the entire frontier. **Prediction**: both changes shift the entire frontier upward (higher $W_{s,\\min}$) and leftward (lower $GM_{\\max}$), with $W_c$ having the stronger impact because it also increases draft and eats into ballast margin.",
+        "1. **Drought ($T_{\\max}: 2.80 \\to 2.40$ m)**: $g_1$ was never active in the base case, where draft exceeded $2.40$ m only in the intermediate stretch ($GM \\in [0.60, 0.90]$ m, peaking at $2.443$ m). **Prediction**: endpoints ($W_{s,\\min}$ and $GM_{\\max}$) remain unchanged; the frontier worsens slightly only along the intermediate stretch around the knee where $g_1$ becomes active.",
+        "2. **Narrower lock ($B_{\\max}: 11.0 \\to 10.0$ m)**: Although $g_2$ was active only in Regime 3, the base case already required $B \\ge 10.61$ m even at $GM = 0.30$ m. **Prediction**: cutting $B_{\\max}$ to $10.0$ m invalidates the entire base frontier and reduces $BM \\propto B^2$ by $\\sim 17\\%$, risking complete infeasibility.",
+        "3. **Larger ballast tanks ($\\varphi_b: 0.15 \\to 0.25$)**: $g_7$ is inactive throughout Regime 1 and active only in Regimes 2 and 3 ($GM > 0.8145$ m). **Prediction**: zero impact on Regime 1 (identical $W_{s,\\min}$); substantial improvement across Regimes 2 and 3 with a higher $GM_{\\max}$ and a delayed transition.",
+        "4. **Cargo $+10\\%$ heavier ($W_c: 1000 \\to 1100$ t)**: $W_c$ directly enters the weight equilibrium and $KG$ (hence $g_5$, $g_7$, and the $\\varepsilon$-constraint), which bind across the entire frontier. **Prediction**: shifts the entire frontier strongly upward (higher $W_{s,\\min}$) and leftward (lower $GM_{\\max}$), because heavier cargo raises $KG$, increases draft, and consumes ballast margin.",
+        "5. **Cargo CG $+0.3$ m higher ($h_c: 3.2 \\to 3.5$ m)**: $h_c$ directly raises $KG_c = D + h_c$ and hence overall $KG$ along the entire frontier. **Prediction**: shifts the entire frontier upward and leftward across all regimes, though less severely than the $+10\\%$ cargo weight increase since total displacement is unchanged.",
         "",
         "### Re-Optimization Results vs. Predictions",
         "",
@@ -1329,36 +1365,76 @@ def export_all_results(
         "| :--- | :---: | ---: | ---: | ---: | ---: | ---: | ---: | :--- |",
     ]
     for row in sens_rows:
+        note_md = (
+            row["observacao"]
+            .replace("(g1 active)", "($g_1$ active)")
+            .replace("max GM relaxing g5 =", "$\\max GM$ relaxing $g_5$ =")
+            .replace("(< 0.30 m)", "($< 0.30$ m)")
+            .replace("g1..g9", "$g_1$–$g_9$")
+        )
         lines.append(
-            f"| {row['cenario']} | {row['factivel']} | {row['Ws_min_t']} | {row['Ws_max_t']} | {row['GM_min_m']} | {row['GM_max_m']} | {row['delta_Ws_min_vs_base_t']} | {row['delta_GM_max_vs_base_m']} | {row['observacao']} |"
+            f"| {row['cenario']} | {row['factivel']} | {row['Ws_min_t']} | {row['Ws_max_t']} | {row['GM_min_m']} | {row['GM_max_m']} | {row['delta_Ws_min_vs_base_t']} | {row['delta_GM_max_vs_base_m']} | {note_md} |"
         )
 
+    rL, rB, rD, rT = (
+        sbd_result["ranges"]["L"],
+        sbd_result["ranges"]["B"],
+        sbd_result["ranges"]["D"],
+        sbd_result["ranges"]["T"],
+    )
     lines += [
         "",
         "All five a priori predictions matched the re-optimized frontiers exactly.",
         "",
+        "![Pareto Front Sensitivity Analysis Panel](../figures/fig03_sensitivity_panel.png)",
+        "",
+        "![Consolidated Pareto Front Comparison — Sensitivity Analysis](../figures/fig04_sensitivity_overlay.png)",
+        "",
         "## 6. Set-Based Design Approach (Vectorized 4D Grid)",
         "",
         f"- **Grid dimensions**: `{sbd_result['grid_shape']}` = **{sbd_result['total_points']:,}** design combinations evaluated without Python `for` loops.",
-        f"- **Explored ranges**: $L \\in {sbd_result['ranges']['L']}$ m, $B \\in {sbd_result['ranges']['B']}$ m, $D \\in {sbd_result['ranges']['D']}$ m, $T \\in {sbd_result['ranges']['T']}$ m.",
+        f"- **Explored ranges**: $L \\in [{rL[0]:.1f}, {rL[1]:.1f}]$ m, $B \\in [{rB[0]:.1f}, {rB[1]:.1f}]$ m, $D \\in [{rD[0]:.1f}, {rD[1]:.1f}]$ m, $T \\in [{rT[0]:.1f}, {rT[1]:.1f}]$ m.",
         f"- **Feasible designs**: **{sbd_result['n_feasible']:,}** ({100.0 * sbd_result['n_feasible'] / sbd_result['total_points']:.2f}% of the grid).",
         f"- **Non-dominated designs (discrete Pareto front)**: **{sbd_result['n_non_dominated']}**.",
-        f"- **Computational cost vs. resolution**: Vectorized SBD evaluated 1.68 million candidates in **{sbd_result['elapsed_seconds']:.4f} s** versus **{eps_base['elapsed_seconds']:.4f} s** for the 81-point $\\varepsilon$-constraint sweep ({eps_base['elapsed_seconds'] / max(sbd_result['elapsed_seconds'], 1e-9):.1f}× faster here) without requiring derivatives or starting guesses, while revealing the full feasible cloud. However, its resolution is limited by the finite grid spacing ($W_s$ lies $\\sim 1$–$3$ t above the continuous front and misses the exact extremes), and grid cost grows exponentially with the number of design variables ($O(N^d)$), whereas gradient-based $\\varepsilon$-constraint achieves machine-precision optima on active boundaries.",
+        f"- **Computational cost vs. resolution**: Vectorized SBD evaluated $1.68 \\times 10^6$ candidates in **{sbd_result['elapsed_seconds']:.4f} s** versus **{eps_base['elapsed_seconds']:.4f} s** for the 81-point $\\varepsilon$-constraint sweep ({eps_base['elapsed_seconds'] / max(sbd_result['elapsed_seconds'], 1e-9):.1f}× faster here) without requiring derivatives or starting guesses, while revealing the full feasible cloud. However, its resolution is limited by the finite grid spacing ($W_s$ lies $\\sim 1$ to $3$ t above the continuous front and misses the exact extremes), and grid cost grows exponentially with the number of design variables ($O(N^d)$), whereas gradient-based $\\varepsilon$-constraint achieves machine-precision optima on active boundaries.",
+        "",
+        "![Set-Based Design (4D Grid) vs. Continuous Epsilon-Constraint](../figures/fig05_set_based_design.png)",
         "",
         "## 7. Shipowner Recommendation — Candidate Design Specification (Knee Point)",
         "",
-        f"- **Selection criterion**: {knee_info['selection_source']}.",
+        f"- **Selection criterion**: Exact critical transition $B = B_{{\\max}}$ (vertex {format_active_set_latex(rec['active_constraints'])}).",
         f"- **Marginal cost transition**: from **{knee_info['slope_before_knee']:.2f} t/m** before the knee to **{knee_info['slope_after_knee']:.2f} t/m** beyond $B = B_{{\\max}}$ (a **{knee_info['slope_jump_ratio']:.1f}×** jump).",
         "",
         "| Quantity | Value | Unit |",
         "| :--- | ---: | :--- |",
     ]
-    for row in rec_rows:
-        lines.append(f"| {row['quantity']} | {row['value']} | {row['unit']} |")
+    rec_rows_md = [
+        ("Length ($L$)", f"{rec['L']:.4f}", "m"),
+        ("Beam ($B$)", f"{rec['B']:.4f}", "m"),
+        ("Depth ($D$)", f"{rec['D']:.4f}", "m"),
+        ("Draft ($T$)", f"{rec['T']:.4f}", "m"),
+        ("Freeboard ($f = D - T$)", f"{rec['freeboard']:.4f}", "m"),
+        ("Length-to-depth ratio ($L/D$)", f"{rec['L_over_D']:.4f}", "-"),
+        ("Length-to-beam ratio ($L/B$)", f"{rec['L_over_B']:.4f}", "-"),
+        ("Displacement ($\\Delta$)", f"{rec['delta']:.3f}", "t"),
+        ("Structural steel weight ($W_s$)", f"{rec['W_s']:.3f}", "t"),
+        ("Ballast weight ($W_b$)", f"{rec['W_b']:.3f}", "t"),
+        ("Deck cargo weight ($W_c$)", f"{params.W_c:.3f}", "t"),
+        ("Equivalent ballast layer height ($h_b$)", f"{rec['h_b']:.4f}", "m"),
+        ("Center of gravity ($KG$)", f"{rec['KG']:.4f}", "m"),
+        ("Center of buoyancy ($KB$)", f"{rec['KB']:.4f}", "m"),
+        ("Metacentric radius ($BM$)", f"{rec['BM']:.4f}", "m"),
+        ("Initial metacentric height ($GM$)", f"{rec['GM']:.4f}", "m"),
+        ("Active constraints", format_active_set_latex(rec["active_constraints"]), "-"),
+    ]
+    for qty, val, unit in rec_rows_md:
+        lines.append(f"| {qty} | {val} | {unit} |")
 
     lines += [
         "",
-        "**Naval architecture rationale**: This candidate design makes full use of the waterway lock width ($B = 11.00$ m) at the shortest length permitted by the proportion constraint ($L = 55.00$ m, $L/B = 5.0$), delivering $GM = 0.866$ m (nearly $3\\times$ the regulatory minimum of $0.30$ m) for only $+13.55$ t of additional steel above the absolute minimum ($180.05$ t). Pushing stability beyond this knee requires stretching the barge up to $60$ m to gain only $+0.098$ m of $GM$ at the expense of $+21.60$ t of extra steel—strongly diminishing returns for the shipowner.",
+        "**Naval architecture rationale**: This candidate design makes full use of the waterway lock width ($B = 11.00$ m) at the shortest length permitted by the proportion constraint ($L = 55.00$ m, $L/B = 5.0$), delivering $GM = 0.866$ m (nearly $3\\times$ the regulatory minimum of $0.30$ m) for only $+13.55$ t of additional steel above the absolute minimum ($180.05$ t). Pushing stability beyond this knee requires stretching the barge up to $60.0$ m to gain only $+0.098$ m of $GM$ at the expense of $+21.60$ t of extra steel—strongly diminishing returns for the shipowner.",
+        "",
+        "![Recommended Design for Shipowner — Critical Transition](../figures/fig06_knee_recommendation.png)",
         "",
     ]
 

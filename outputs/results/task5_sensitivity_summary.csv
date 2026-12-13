@@ -1,7 +1,7 @@
 cenario,alteracao,factivel,Ws_min_t,Ws_max_t,GM_min_m,GM_max_m,delta_Ws_min_vs_base_t,delta_GM_max_vs_base_m,observacao
 Base Case,Default,Yes,180.049,215.200,0.3000,0.9638,0.000,0.0000,Reference
-1. Drought ($T_{\max} = 2.40$ m),$T_{\max} = 2.40$ m,Yes,180.049,215.200,0.3000,0.9638,+0.000,+0.0000,Unchanged extremes; local penalty up to +1.86 t near the knee (g1 active)
+1. Drought ($T_{\max} = 2.40$ m),$T_{\max} = 2.40$ m,Yes,180.049,215.200,0.3000,0.9638,0.000,0.0000,Unchanged extremes; local penalty up to +1.86 t near the knee (g1 active)
 2. Narrower lock ($B_{\max} = 10.0$ m),$B_{\max} = 10.0$ m,No,-,-,-,-,-,-,Infeasible: max GM relaxing g5 = -0.0444 m (< 0.30 m)
-3. Larger ballast tanks ($\varphi_b = 0.25$),$\varphi_b = 0.25$,Yes,180.049,215.200,0.3000,1.0732,-0.000,+0.1093,Continuous Pareto front generated
+3. Larger ballast tanks ($\varphi_b = 0.25$),$\varphi_b = 0.25$,Yes,180.049,215.200,0.3000,1.0732,0.000,+0.1093,Continuous Pareto front generated
 4. Cargo +10% heavier ($W_c = 1100$ t),$W_c = 1100$ t,Yes,189.453,215.200,0.3000,0.6550,+9.403,-0.3088,Continuous Pareto front generated
 5. Cargo CG +0.3 m higher ($h_c = 3.5$ m),$h_c = 3.5$ m,Yes,184.883,215.200,0.3000,0.7697,+4.834,-0.1941,Continuous Pareto front generated
